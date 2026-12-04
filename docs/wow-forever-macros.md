@@ -203,6 +203,11 @@ Known Warlock bugs (player reports):
 - A previously summoned demon can stay stunned (reported after the Oct 8 patch).
 - The Voidwalker stays in combat for 10 s after each kill. A suggested workaround is adding `/cast [target=none] Consume Shadows`.
 
+## Forever spell IDs worth knowing
+- Summon Succubus **712**, Summon Incubus **713** (separate summon spells in Forever).
+  Other "Incubus" spells (366815 Teach Summon Incubus, 366816, 366881 summoning-circle
+  quest spell, 366894, 366902) are not the summon you cast.
+
 ## Relevance to RemindMe Forever
 - Pet spells can be on player action bars, directly or inside a macro. The addon finds them with
   `GetActionInfo` / `GetMacroSpell` (covers `/cast [@pet,exists] Sacrifice` style macros).

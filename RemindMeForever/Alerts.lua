@@ -167,10 +167,9 @@ local WARLOCK_PETS = {
     { value = "imp",       label = "Imp",       ids = { 688 } },
     { value = "voidwalker", label = "Voidwalker", ids = { 697 } },
     { value = "succubus",  label = "Succubus",  ids = { 712 }, names = { "Summon Succubus" } },
-    -- Same demon slot as the Succubus. Unlocks with either summon spell and
-    -- shows the Incubus icon (spell 365349) instead of the Succubus.
-    { value = "incubus",   label = "Incubus",   ids = { 365349, 712 },
-      names = { "Summon Incubus", "Summon Succubus" }, iconSpell = 365349, sameLine = true, alwaysListed = true },
+    -- Forever's own Summon Incubus is 713. (Other "Summon Incubus" spells in the
+    -- game files are quest/helper spells, so no lookup by name here.)
+    { value = "incubus",   label = "Incubus",   ids = { 713 }, sameLine = true },
     { value = "felhunter", label = "Felhunter", ids = { 691 } },
     { value = "felguard",  label = "Felguard",  ids = { 30146, 427733 } },
 }
