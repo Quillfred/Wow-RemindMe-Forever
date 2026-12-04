@@ -462,6 +462,47 @@ local BUTTON_EVENTS = {
     PET_BAR_UPDATE = true, UNIT_PET = true, SPELLS_CHANGED = true, PLAYER_ENTERING_WORLD = true,
 }
 
+-- Does `unit` have a buff with one of these spell IDs (or this name)?
+-- Returns true / false, or nil when the game hides the answer (secret values).
+function ns.UnitHasBuff(unit, spellIDs, name)
+    local ids = {}
+    for _, id in ipairs(spellIDs) do ids[id] = true end
+    local unknown = false
+
+    if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
+        for i = 1, 40 do
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+            if not ok then unknown = true break end
+            if aura == nil then break end
+            if ns.IsSecret(aura) then unknown = true break end
+            local sid, aname = aura.spellId, aura.name
+            if ns.IsSecret(sid) or ns.IsSecret(aname) then
+                unknown = true
+            elseif ids[sid] or (name and aname == name) then
+                return true
+            end
+        end
+        if unknown then return nil end
+        return false
+    end
+
+    if UnitBuff then
+        for i = 1, 40 do
+            local ok, aname, _, _, _, _, _, _, _, _, sid = pcall(UnitBuff, unit, i)
+            if not ok then return nil end
+            if not aname then break end
+            if ns.IsSecret(aname) or ns.IsSecret(sid) then
+                unknown = true
+            elseif ids[sid] or (name and aname == name) then
+                return true
+            end
+        end
+        if unknown then return nil end
+        return false
+    end
+    return nil
+end
+
 -- Spell ID for a spell name the player has (nil if unknown on this client).
 function ns.SpellIDByName(name)
     if C_Spell and C_Spell.GetSpellInfo then

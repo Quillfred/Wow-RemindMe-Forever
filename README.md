@@ -14,6 +14,7 @@ Copy the `RemindMeForever` folder into `World of Warcraft/_classic_era_/Interfac
 | Voidwalker Sacrifice (Warlock) | Your summoned Voidwalker (no other pet) has learned Sacrifice and is at 10% HP or less (adjustable). Uses your own Sacrifice button (any action bar addon, or the pet bar) for the icon and keybind | `/rmf sacrifice <1-99>`, `/rmf sacrifice on/off` |
 | Health Funnel (Warlock) | Your pet (any pet except the Voidwalker) is alive and at 20% HP or less, and you know Health Funnel. Uses your Health Funnel button's icon and keybind | `/rmf funnel <1-99>`, `/rmf funnel on/off` |
 | Missing pet (Warlock) | No pet is summoned (not while mounted, on a taxi or dead). Shows the pet you checked in the options, or the Imp when you have no Soul Shards. Uses your summon button's icon and keybind | Options window: pick one learned pet (saved per character; picks the Imp, then the Voidwalker, automatically once learned until you choose yourself) |
+| Soul Link (Warlock) | A pet is out, you've learned Soul Link, and neither you nor your pet has the Soul Link buff. Checked out of combat only (buffs can be hidden in combat). Uses your Soul Link button's icon and keybind | Options window: on/off |
 | Drain Soul (Warlock) | You're in combat with 0 Soul Shards, know Drain Soul, and your target will give a shard (not grey, not tapped by someone else, not a critter/totem/pet; players only if honorable). Uses your Drain Soul button's icon and keybind | Options window: on/off |
 
 ## Options

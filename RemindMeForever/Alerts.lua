@@ -328,6 +328,50 @@ ns.RegisterAlert({
 })
 
 ---------------------------------------------------------------------------
+-- Warlock: pet out but no Soul Link -> Soul Link
+---------------------------------------------------------------------------
+local SOUL_LINK_IDS = { 19028 }           -- the spell you cast (confirmed in Forever)
+local SOUL_LINK_AURAS = { 19028, 25228 }  -- buff on you / on the pet (Classic IDs)
+
+ns.RegisterAlert({
+    key = "soulLink",
+    name = "Soul Link",
+    description = "Shows Soul Link when you have a pet out but no Soul Link, e.g. after resummoning. Checked out of combat, since buffs can be hidden from addons in combat.",
+    class = "WARLOCK",
+    iconSpellID = 19028,
+    defaults = { enabled = true },
+    events = { "UNIT_PET", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
+               "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" },
+    unitEvents = { player = { "UNIT_AURA" }, pet = { "UNIT_AURA" } },
+    options = {
+        { type = "toggle", key = "enabled", label = "Enable",
+          desc = "Only once you've learned the Soul Link talent." },
+    },
+
+    check = function(s)
+        if InCombatLockdown() then return false end
+        if UnitIsDeadOrGhost("player") then return false end
+        if not HasLivePet() then return false end
+        if not ns.PlayerKnowsSpell(SOUL_LINK_IDS) then return false end
+        local name = ns.SpellNameAndIcon(19028)
+        local onPlayer = ns.UnitHasBuff("player", SOUL_LINK_AURAS, name)
+        local onPet = ns.UnitHasBuff("pet", SOUL_LINK_AURAS, name)
+        -- Only remind when we're sure it's missing on both.
+        if onPlayer == false and onPet == false then return true end
+        return false
+    end,
+
+    display = function(s)
+        return ns.SpellButtonInfo(SOUL_LINK_IDS)
+    end,
+    buttonSpells = function() return SOUL_LINK_IDS end,
+
+    describe = function(s)
+        return "pet out without Soul Link (out of combat)"
+    end,
+})
+
+---------------------------------------------------------------------------
 -- Warlock: out of Soul Shards in combat -> Drain Soul
 ---------------------------------------------------------------------------
 -- All ranks of Drain Soul (Classic).
