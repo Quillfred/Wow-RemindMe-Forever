@@ -732,6 +732,10 @@ local function Evaluate()
     local size = currentSize
     local gap = math.max(2, math.floor(size * 0.1 + 0.5))
 
+    -- Active icons fill slots from the left with no gaps. Icons whose visibility
+    -- the game decides (secret alpha, e.g. pet HP in combat) go last, so one that
+    -- is armed but invisible never leaves a hole in front of the others.
+    local visible, hidden = {}, {}
     for _, alert in ipairs(ns.alerts) do
         local settings = db.alerts[alert.key]
         -- check() returns: active, label, alpha. alpha may be a secret value
@@ -763,16 +767,23 @@ local function Evaluate()
             else
                 icon:SetAlpha(1)
             end
-            icon:ClearAllPoints()
-            icon:SetPoint("LEFT", anchor, "LEFT", shown * (size + gap), 0)
-            if not icon:IsShown() then
-                icon:Show()
+            if secret then
+                hidden[#hidden + 1] = icon
+            else
+                visible[#visible + 1] = icon
             end
-            shown = shown + 1
         else
             if icon:IsShown() then
                 icon:Hide()
             end
+        end
+    end
+    for _, list in ipairs({ visible, hidden }) do
+        for _, icon in ipairs(list) do
+            icon:ClearAllPoints()
+            icon:SetPoint("LEFT", anchor, "LEFT", shown * (size + gap), 0)
+            if not icon:IsShown() then icon:Show() end
+            shown = shown + 1
         end
     end
 end
