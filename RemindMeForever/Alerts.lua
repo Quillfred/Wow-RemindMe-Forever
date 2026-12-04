@@ -29,6 +29,7 @@ ns.RegisterAlert({
     key = "sacrifice",
     testLabel = function(s) return s.threshold .. "%" end,
     name = "Voidwalker Sacrifice",
+    description = "Shows your Sacrifice button when your Voidwalker is about to die, so you can cash it in for the shield.",
     class = "WARLOCK",
     iconSpellID = 7812,
     defaults = { enabled = true, threshold = 10 },
@@ -43,8 +44,9 @@ ns.RegisterAlert({
     unitEvents = { pet = { "UNIT_HEALTH", "UNIT_HEALTH_FREQUENT", "UNIT_MAXHEALTH" } },
     help = "sacrifice <1-99> | on | off - Voidwalker HP % that shows Sacrifice",
     options = {
-        { type = "toggle", key = "enabled", label = "Show Sacrifice when my Voidwalker is low" },
-        { type = "slider", key = "threshold", label = "Voidwalker HP %", min = 1, max = 99 },
+        { type = "toggle", key = "enabled", label = "Enable",
+          desc = "Only for your own summoned Voidwalker, once it has learned Sacrifice." },
+        { type = "slider", key = "threshold", label = "Show at Voidwalker health", min = 1, max = 99, suffix = "%" },
     },
 
     check = function(s)
@@ -100,6 +102,7 @@ ns.RegisterAlert({
     slash = "funnel",
     testLabel = function(s) return s.threshold .. "%" end,
     name = "Health Funnel",
+    description = "Shows Health Funnel when your pet is low on health. The Voidwalker is left to the Sacrifice alert.",
     class = "WARLOCK",
     iconSpellID = 755,
     defaults = { enabled = true, threshold = 20 },
@@ -107,8 +110,9 @@ ns.RegisterAlert({
     unitEvents = { pet = { "UNIT_HEALTH", "UNIT_HEALTH_FREQUENT", "UNIT_MAXHEALTH" } },
     help = "funnel <1-99> | on | off - pet HP % that shows Health Funnel (not for the Voidwalker)",
     options = {
-        { type = "toggle", key = "enabled", label = "Show Health Funnel when my pet is low (not the Voidwalker)" },
-        { type = "slider", key = "threshold", label = "Pet HP %", min = 1, max = 99 },
+        { type = "toggle", key = "enabled", label = "Enable",
+          desc = "Any pet except the Voidwalker, including enslaved demons." },
+        { type = "slider", key = "threshold", label = "Show at pet health", min = 1, max = 99, suffix = "%" },
     },
 
     check = function(s)
@@ -238,6 +242,12 @@ for _, pet in ipairs(WARLOCK_PETS) do
         value = pet.value,
         label = pet.label,
         exists = function() return PetExistsInGame(pet) end,
+        icon = function()
+            for _, id in ipairs(pet.ids) do
+                local _, icon = ns.SpellNameAndIcon(id)
+                if icon then return icon end
+            end
+        end,
         available = function() return ns.PlayerKnowsSpell(pet.ids) end,
     })
 end
@@ -245,6 +255,7 @@ end
 ns.RegisterAlert({
     key = "missingPet",
     name = "Missing pet",
+    description = "Shows the pet you want summoned whenever you have no pet out. Hidden while mounted, on a flight path or dead.",
     class = "WARLOCK",
     iconSpellID = 688,
     defaults = { enabled = true },
@@ -253,8 +264,9 @@ ns.RegisterAlert({
                "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_MOUNT_DISPLAY_CHANGED" },
     unitEvents = { player = { "UNIT_AURA" } },
     options = {
-        { type = "toggle", key = "enabled", label = "Show my pet when none is summoned" },
-        { type = "radio", label = "Pet to summon (the Imp is shown when you have no Soul Shards):",
+        { type = "toggle", key = "enabled", label = "Enable" },
+        { type = "radio", label = "Pet to summon",
+          desc = "Saved per character. With no Soul Shards the Imp is shown instead.",
           choices = petChoices, get = GetChosenPet, set = SetChosenPet },
     },
 
@@ -339,7 +351,8 @@ end
 ns.RegisterAlert({
     key = "drainSoul",
     testLabel = "0 shards",
-    name = "Drain Soul (no shards)",
+    name = "Drain Soul",
+    description = "In combat with no Soul Shards, shows Drain Soul when your target will give a shard (not grey, not tapped by someone else).",
     class = "WARLOCK",
     iconSpellID = 1120,
     defaults = { enabled = true },
@@ -347,7 +360,7 @@ ns.RegisterAlert({
                "BAG_UPDATE_DELAYED", "SPELLS_CHANGED", "PLAYER_TARGET_CHANGED", "PLAYER_LEVEL_UP" },
     unitEvents = { target = { "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_LEVEL", "UNIT_FACTION" } },
     options = {
-        { type = "toggle", key = "enabled", label = "Suggest Drain Soul in combat when I have no Soul Shards" },
+        { type = "toggle", key = "enabled", label = "Enable" },
     },
 
     check = function(s)
