@@ -90,6 +90,70 @@ ns.RegisterAlert({
 })
 
 ---------------------------------------------------------------------------
+-- Warlock: pet (not the Voidwalker) low HP -> Health Funnel
+---------------------------------------------------------------------------
+-- All ranks of Health Funnel (Classic).
+local HEALTH_FUNNEL_IDS = { 755, 3698, 3699, 3700, 11693, 11694, 11695 }
+
+ns.RegisterAlert({
+    key = "healthFunnel",
+    slash = "funnel",
+    testLabel = function(s) return s.threshold .. "%" end,
+    name = "Health Funnel",
+    class = "WARLOCK",
+    iconSpellID = 755,
+    defaults = { enabled = true, threshold = 20 },
+    events = { "UNIT_PET", "SPELLS_CHANGED" },
+    unitEvents = { pet = { "UNIT_HEALTH", "UNIT_HEALTH_FREQUENT", "UNIT_MAXHEALTH" } },
+    help = "funnel <1-99> | on | off - pet HP % that shows Health Funnel (not for the Voidwalker)",
+    options = {
+        { type = "toggle", key = "enabled", label = "Show Health Funnel when my pet is low (not the Voidwalker)" },
+        { type = "slider", key = "threshold", label = "Pet HP %", min = 1, max = 99 },
+    },
+
+    check = function(s)
+        if not UnitExists("pet") then return false end
+        -- The Voidwalker has its own alert (Sacrifice).
+        if PetIsVoidwalker() then return false end
+        local dead = UnitIsDead("pet")
+        if not ns.IsSecret(dead) and dead then return false end
+        if not ns.PlayerKnowsSpell(HEALTH_FUNNEL_IDS) then return false end
+        local mode, value, text = ns.LowHealthState("pet", s.threshold)
+        if mode == "curve" then
+            -- In combat: the game hides pet HP, so let it drive the icon's alpha.
+            return true, text, value
+        end
+        if value and value <= s.threshold then
+            return true, ("%d%%"):format(math.floor(value + 0.5))
+        end
+        return false
+    end,
+
+    display = function(s)
+        return ns.SpellButtonInfo(HEALTH_FUNNEL_IDS)
+    end,
+    buttonSpells = function() return HEALTH_FUNNEL_IDS end,
+
+    describe = function(s)
+        return ("shows at %d%% pet HP or less (not the Voidwalker)"):format(s.threshold)
+    end,
+
+    command = function(s, args)
+        args = (args or ""):lower()
+        local n = tonumber(args)
+        if args == "on" or args == "off" then
+            s.enabled = (args == "on")
+            ns.Print("Health Funnel alert " .. args .. ".")
+        elseif n and n >= 1 and n <= 99 then
+            s.threshold = math.floor(n)
+            ns.Print(("Health Funnel alert at %d%% pet HP."):format(s.threshold))
+        else
+            ns.Print("usage: /rmf funnel <1-99> | on | off")
+        end
+    end,
+})
+
+---------------------------------------------------------------------------
 -- Warlock: no pet summoned -> show the pet you want summoned
 ---------------------------------------------------------------------------
 local SOUL_SHARD_ITEM = 6265

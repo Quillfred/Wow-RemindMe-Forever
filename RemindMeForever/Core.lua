@@ -761,6 +761,7 @@ end
 function ns.RegisterAlert(alert)
     table.insert(ns.alerts, alert)
     ns.alertsByKey[alert.key:lower()] = alert
+    if alert.slash then ns.alertsByKey[alert.slash:lower()] = alert end
     defaults.alerts[alert.key] = alert.defaults or { enabled = true }
 end
 
