@@ -166,18 +166,49 @@ local SOUL_SHARD_ITEM = 6265
 local WARLOCK_PETS = {
     { value = "imp",       label = "Imp",       ids = { 688 } },
     { value = "voidwalker", label = "Voidwalker", ids = { 697 } },
-    { value = "succubus",  label = "Succubus/Incubus", ids = { 712, 365349, 366222 } }, -- Summon Succubus, Summon Incubus, Summon Sayaad
+    { value = "succubus",  label = "Succubus",  ids = { 712 }, names = { "Summon Succubus" } },
+    -- Same demon slot as the Succubus. Unlocks with either summon spell and
+    -- shows the Incubus icon (spell 365349) instead of the Succubus.
+    { value = "incubus",   label = "Incubus",   ids = { 365349, 712 },
+      names = { "Summon Incubus", "Summon Succubus" }, iconSpell = 365349, sameLine = true, alwaysListed = true },
     { value = "felhunter", label = "Felhunter", ids = { 691 } },
     { value = "felguard",  label = "Felguard",  ids = { 30146, 427733 } },
 }
 local PET_BY_VALUE = {}
 for _, pet in ipairs(WARLOCK_PETS) do PET_BY_VALUE[pet.value] = pet end
 
+-- Add the client's own IDs for the summon spells, looked up by name, in case
+-- they differ from the Classic IDs above.
+local function ResolvedIDs(pet)
+    for _, name in ipairs(pet.names or {}) do
+        local id = ns.SpellIDByName(name)
+        if id and not tContains(pet.ids, id) then table.insert(pet.ids, id) end
+    end
+    return pet.ids
+end
+
 local function PetExistsInGame(pet)
-    for _, id in ipairs(pet.ids) do
+    if pet.alwaysListed then return true end
+    for _, id in ipairs(ResolvedIDs(pet)) do
         if ns.SpellNameAndIcon(id) then return true end
     end
     return false
+end
+
+local function PetKnown(pet)
+    return ns.PlayerKnowsSpell(ResolvedIDs(pet))
+end
+
+-- Icon for a pet: its own icon spell if the client has it, else its summon spell's.
+local function PetIcon(pet)
+    if pet.iconSpell then
+        local _, icon = ns.SpellNameAndIcon(pet.iconSpell)
+        if icon then return icon end
+    end
+    for _, id in ipairs(ResolvedIDs(pet)) do
+        local _, icon = ns.SpellNameAndIcon(id)
+        if icon then return icon end
+    end
 end
 
 -- The chosen pet is saved per character, since each Warlock knows different pets.
@@ -194,10 +225,10 @@ local function GetChosenPet(s)
     if not s.manual[key] then
         if cur ~= nil and cur ~= "imp" then
             s.manual[key] = true -- chosen by hand in an earlier version
-        elseif ns.PlayerKnowsSpell(PET_BY_VALUE.voidwalker.ids) then
+        elseif PetKnown(PET_BY_VALUE.voidwalker) then
             s.chosen[key] = "voidwalker"
             s.manual[key] = true
-        elseif cur == nil and ns.PlayerKnowsSpell(PET_BY_VALUE.imp.ids) then
+        elseif cur == nil and PetKnown(PET_BY_VALUE.imp) then
             s.chosen[key] = "imp"
         end
     end
@@ -218,13 +249,13 @@ local function PetToShow(s)
     local chosen = PET_BY_VALUE[GetChosenPet(s) or ""]
     if not chosen then return nil end
     local imp = PET_BY_VALUE.imp
-    local impKnown = ns.PlayerKnowsSpell(imp.ids)
+    local impKnown = PetKnown(imp)
     -- Never suggest a pet that can't be summoned.
     if ns.GetItemCount(SOUL_SHARD_ITEM) == 0 then
         if impKnown then return imp, true end
         return nil
     end
-    if ns.PlayerKnowsSpell(chosen.ids) then return chosen, false end
+    if PetKnown(chosen) then return chosen, false end
     if impKnown then return imp, false end
     return nil
 end
@@ -241,14 +272,10 @@ for _, pet in ipairs(WARLOCK_PETS) do
     table.insert(petChoices, {
         value = pet.value,
         label = pet.label,
+        sameLine = pet.sameLine,
         exists = function() return PetExistsInGame(pet) end,
-        icon = function()
-            for _, id in ipairs(pet.ids) do
-                local _, icon = ns.SpellNameAndIcon(id)
-                if icon then return icon end
-            end
-        end,
-        available = function() return ns.PlayerKnowsSpell(pet.ids) end,
+        icon = function() return PetIcon(pet) end,
+        available = function() return PetKnown(pet) end,
     })
 end
 
@@ -281,18 +308,18 @@ ns.RegisterAlert({
         return true, noShards and "0 shards" or nil
     end,
 
-    buttonSpells = function(s) return (PetToShow(s) or PET_BY_VALUE.imp).ids end,
+    buttonSpells = function(s) return ResolvedIDs(PetToShow(s) or PET_BY_VALUE.imp) end,
 
     display = function(s)
         local pet = PetToShow(s) or PET_BY_VALUE.imp
-        local tex, key = ns.SpellButtonInfo(pet.ids)
-        if not tex then
-            for _, id in ipairs(pet.ids) do
-                local _, icon = ns.SpellNameAndIcon(id)
-                if icon then tex = icon break end
-            end
+        local tex, key = ns.SpellButtonInfo(ResolvedIDs(pet))
+        -- A pet with its own icon (the Incubus) always shows that icon,
+        -- whichever summon button the keybind came from.
+        if pet.iconSpell then
+            local _, icon = ns.SpellNameAndIcon(pet.iconSpell)
+            if icon then tex = icon end
         end
-        return tex, key
+        return tex or PetIcon(pet), key
     end,
 
     describe = function(s)

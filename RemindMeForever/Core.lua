@@ -462,6 +462,18 @@ local BUTTON_EVENTS = {
     PET_BAR_UPDATE = true, UNIT_PET = true, SPELLS_CHANGED = true, PLAYER_ENTERING_WORLD = true,
 }
 
+-- Spell ID for a spell name the player has (nil if unknown on this client).
+function ns.SpellIDByName(name)
+    if C_Spell and C_Spell.GetSpellInfo then
+        local ok, info = pcall(C_Spell.GetSpellInfo, name)
+        if ok and info and info.spellID then return info.spellID end
+    end
+    if GetSpellInfo then
+        local ok, _, _, _, _, _, _, id = pcall(GetSpellInfo, name)
+        if ok and id then return id end
+    end
+end
+
 -- True if the player knows any of the given spell IDs.
 function ns.PlayerKnowsSpell(spellIDs)
     for _, id in ipairs(spellIDs) do

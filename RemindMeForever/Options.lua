@@ -302,17 +302,21 @@ local function BuildAlertPage(page, alert)
             _, y = Section(page, y, opt.label or "Choose one")
             if opt.desc then _, y = Description(page, y + 4, opt.desc) end
             y = y - 4
+            local rowY, nextY = y, y
             for _, choice in ipairs(opt.choices) do
                 if not choice.exists or choice.exists() then
+                    -- sameLine choices sit to the right of the previous one.
+                    local indent = 0
+                    if choice.sameLine then indent, y = 190, rowY else rowY = y end
                     local cb
-                    cb, y = Toggle(page, y, { label = choice.label,
+                    cb, nextY = Toggle(page, y, { label = choice.label, indent = indent,
                         icon = choice.icon and choice.icon() or nil,
                         get = function() return opt.get(s) == choice.value end,
                         set = function(v)
                             opt.set(s, v and choice.value or nil)
                             ns.NotifyChanged()
                         end })
-                    y = y + 2
+                    y = nextY + 2
                     table.insert(widgets, { refresh = function()
                         local ok = not choice.available or choice.available()
                         if ok then cb:Enable() else cb:Disable() end
