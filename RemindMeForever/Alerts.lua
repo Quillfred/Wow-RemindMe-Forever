@@ -162,7 +162,7 @@ local SOUL_SHARD_ITEM = 6265
 local WARLOCK_PETS = {
     { value = "imp",       label = "Imp",       ids = { 688 } },
     { value = "voidwalker", label = "Voidwalker", ids = { 697 } },
-    { value = "succubus",  label = "Succubus",  ids = { 712 } },
+    { value = "succubus",  label = "Succubus/Incubus", ids = { 712, 365349, 366222 } }, -- Summon Succubus, Summon Incubus, Summon Sayaad
     { value = "felhunter", label = "Felhunter", ids = { 691 } },
     { value = "felguard",  label = "Felguard",  ids = { 30146, 427733 } },
 }
