@@ -207,6 +207,10 @@ Known Warlock bugs (player reports):
 - Summon Succubus **712**, Summon Incubus **713** (separate summon spells in Forever).
   Other "Incubus" spells (366815 Teach Summon Incubus, 366816, 366881 summoning-circle
   quest spell, 366894, 366902) are not the summon you cast.
+- Soul Link (Demonology talent, active spell) **19028**, icon 136160 — same as Classic
+  (confirmed in game with `/dump C_Spell.GetSpellInfo("Soul Link")`). Classic's buff aura is 25228
+  (not yet confirmed in Forever).
+- Check any spell in game: `/dump C_Spell.GetSpellInfo("Spell Name")`.
 
 ## Relevance to RemindMe Forever
 - Pet spells can be on player action bars, directly or inside a macro. The addon finds them with
