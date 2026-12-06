@@ -372,6 +372,102 @@ ns.RegisterAlert({
 })
 
 ---------------------------------------------------------------------------
+-- Warlock: Demonic Pact known, Demonic Sacrifice buff gone -> Demonic Sacrifice
+---------------------------------------------------------------------------
+-- Forever reworked the sacrifice buffs, so their IDs/names may differ from
+-- Classic. We match the Classic ones, plus any long buff that Demonic Sacrifice
+-- gives you here (recorded the first time you cast it, saved for later).
+local DEMONIC_SACRIFICE_IDS = { 18788 }
+local SACRIFICE_BUFF_IDS = { 18789, 18790, 18791, 18792, 35701, 35702 }
+local SACRIFICE_BUFF_NAMES = { "Burning Wish", "Fel Stamina", "Touch of Shadow", "Fel Energy" }
+
+local function DemonicSacrificeIDs()
+    local ids = { unpack(DEMONIC_SACRIFICE_IDS) }
+    local byName = ns.SpellIDByName("Demonic Sacrifice")
+    if byName then table.insert(ids, byName) end
+    return ids
+end
+
+local function KnowsDemonicPact()
+    local id = ns.SpellIDByName("Demonic Pact")
+    return id ~= nil and ns.PlayerKnowsSpell({ id })
+end
+
+local function SacrificeSettings()
+    return ns.db and ns.db.alerts and ns.db.alerts.demonicSacrifice
+end
+
+-- After casting Demonic Sacrifice, remember the long buff (about 2 hrs) it just gave you.
+local function LearnSacrificeBuff()
+    local s = SacrificeSettings()
+    if not s or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end
+    local now = GetTime()
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok or aura == nil or ns.IsSecret(aura) then break end
+        local sid, dur, exp = aura.spellId, aura.duration, aura.expirationTime
+        if not (ns.IsSecret(sid) or ns.IsSecret(dur) or ns.IsSecret(exp))
+            and type(sid) == "number" and type(dur) == "number" and type(exp) == "number"
+            and dur >= 1800 and (exp - now) >= dur - 5 then
+            s.buffs = s.buffs or {}
+            s.buffs[sid] = aura.name or true
+        end
+    end
+    ns.NotifyChanged()
+end
+
+local castWatcher = CreateFrame("Frame")
+castWatcher:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+castWatcher:SetScript("OnEvent", function(_, _, _, _, spellID)
+    if ns.IsSecret(spellID) then return end
+    for _, id in ipairs(DemonicSacrificeIDs()) do
+        if spellID == id then
+            C_Timer.After(0.3, LearnSacrificeBuff)
+            return
+        end
+    end
+end)
+
+ns.RegisterAlert({
+    key = "demonicSacrifice",
+    name = "Demonic Sacrifice",
+    description = "With Demonic Pact, shows Demonic Sacrifice when its buff has worn off and you have a demon out to sacrifice. Checked out of combat, since buffs can be hidden from addons in combat.",
+    class = "WARLOCK",
+    iconSpellID = 18788,
+    defaults = { enabled = true },
+    events = { "UNIT_PET", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
+               "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" },
+    unitEvents = { player = { "UNIT_AURA" } },
+    options = {
+        { type = "toggle", key = "enabled", label = "Enable",
+          desc = "Only once you've learned Demonic Pact and Demonic Sacrifice." },
+    },
+
+    check = function(s)
+        if InCombatLockdown() then return false end
+        if UnitIsDeadOrGhost("player") then return false end
+        if not HasLivePet() then return false end
+        if not ns.PlayerKnowsSpell(DemonicSacrificeIDs()) then return false end
+        if not KnowsDemonicPact() then return false end
+        local ids, names = { unpack(SACRIFICE_BUFF_IDS) }, { unpack(SACRIFICE_BUFF_NAMES) }
+        for sid, bname in pairs(s.buffs or {}) do
+            table.insert(ids, sid)
+            if type(bname) == "string" then table.insert(names, bname) end
+        end
+        return ns.UnitHasBuff("player", ids, names) == false
+    end,
+
+    display = function(s)
+        return ns.SpellButtonInfo(DemonicSacrificeIDs())
+    end,
+    buttonSpells = function() return DemonicSacrificeIDs() end,
+
+    describe = function(s)
+        return "Demonic Pact known, sacrifice buff gone, demon out (out of combat)"
+    end,
+})
+
+---------------------------------------------------------------------------
 -- Warlock: out of Soul Shards in combat -> Drain Soul
 ---------------------------------------------------------------------------
 -- All ranks of Drain Soul (Classic).

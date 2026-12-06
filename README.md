@@ -15,6 +15,7 @@ Copy the `RemindMeForever` folder into `World of Warcraft/_classic_era_/Interfac
 | Health Funnel (Warlock) | Your pet (any pet except the Voidwalker) is alive and at 20% HP or less, and you know Health Funnel. Uses your Health Funnel button's icon and keybind | `/rmf funnel <1-99>`, `/rmf funnel on/off` |
 | Missing pet (Warlock) | No pet is summoned (not while mounted, on a taxi or dead). Shows the pet you checked in the options, or the Imp when you have no Soul Shards. Uses your summon button's icon and keybind | Options window: pick one learned pet (saved per character; picks the Imp, then the Voidwalker, automatically once learned until you choose yourself) |
 | Soul Link (Warlock) | A pet is out, you've learned Soul Link, and neither you nor your pet has the Soul Link buff. Checked out of combat only (buffs can be hidden in combat). Uses your Soul Link button's icon and keybind | Options window: on/off |
+| Demonic Sacrifice (Warlock) | You know Demonic Pact and Demonic Sacrifice, a demon is out, and your sacrifice buff has worn off. Checked out of combat only. The addon records the buff the first time you cast Demonic Sacrifice (Forever's buffs differ from Classic). Uses your Demonic Sacrifice button's icon and keybind | Options window: on/off |
 | Drain Soul (Warlock) | You're in combat with 0 Soul Shards, know Drain Soul, and your target will give a shard (not grey, not tapped by someone else, not a critter/totem/pet; players only if honorable). Uses your Drain Soul button's icon and keybind | Options window: on/off |
 
 ## Options

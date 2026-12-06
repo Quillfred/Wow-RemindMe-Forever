@@ -464,9 +464,16 @@ local BUTTON_EVENTS = {
 
 -- Does `unit` have a buff with one of these spell IDs (or this name)?
 -- Returns true / false, or nil when the game hides the answer (secret values).
+-- name may be one name or a list of names.
 function ns.UnitHasBuff(unit, spellIDs, name)
     local ids = {}
     for _, id in ipairs(spellIDs) do ids[id] = true end
+    local names = {}
+    if type(name) == "table" then
+        for _, n in ipairs(name) do names[n] = true end
+    elseif name then
+        names[name] = true
+    end
     local unknown = false
 
     if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
@@ -478,7 +485,7 @@ function ns.UnitHasBuff(unit, spellIDs, name)
             local sid, aname = aura.spellId, aura.name
             if ns.IsSecret(sid) or ns.IsSecret(aname) then
                 unknown = true
-            elseif ids[sid] or (name and aname == name) then
+            elseif ids[sid] or names[aname] then
                 return true
             end
         end
@@ -493,7 +500,7 @@ function ns.UnitHasBuff(unit, spellIDs, name)
             if not aname then break end
             if ns.IsSecret(aname) or ns.IsSecret(sid) then
                 unknown = true
-            elseif ids[sid] or (name and aname == name) then
+            elseif ids[sid] or names[aname] then
                 return true
             end
         end
