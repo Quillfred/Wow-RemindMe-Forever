@@ -264,7 +264,9 @@ local function ButtonHotkeyText(btn)
         local name = btn:GetName()
         hk = name and _G[name .. "HotKey"]
     end
-    if hk and hk.GetText and hk:IsShown() then
+    if hk and hk.GetText then
+        local shown = hk:IsShown()
+        if ns.IsSecret(shown) or not shown then return nil end
         local t = hk:GetText()
         if t and not ns.IsSecret(t) and t ~= "" and t ~= RANGE_DOT then return t end
     end
@@ -295,15 +297,19 @@ end
 -- What a button casts: "action", slot | "spell", spellID | "macro", id | "pet", index
 local function ButtonAction(btn)
     -- LibActionButton (used by Bartender4, ElvUI and many UI suites)
-    if btn._state_type and btn._state_action then
-        return btn._state_type, btn._state_action
+    local S = ns.IsSecret
+    local st, sa = btn._state_type, btn._state_action
+    if st and sa and not S(st) and not S(sa) then
+        return st, sa
     end
     local name = btn:GetName()
+    if S(name) then return nil end
     local petIndex = name and name:match("Pet.-Button(%d+)$")
     if petIndex then return "pet", tonumber(petIndex) end
-    if type(btn.action) == "number" then return "action", btn.action end
+    local action = btn.action
+    if not S(action) and type(action) == "number" then return "action", action end
     local ok, attr = pcall(btn.GetAttribute, btn, "action")
-    if ok and type(attr) == "number" then return "action", attr end
+    if ok and not S(attr) and type(attr) == "number" then return "action", attr end
 end
 
 local function ButtonTexture(btn)
@@ -321,10 +327,17 @@ local function ForEachVisibleButton(fn)
     local f = EnumerateFrames()
     while f do
         local ok, stop = pcall(function()
-            local t = f:GetObjectType()
-            if (t == "CheckButton" or t == "Button") and f:IsVisible() then
-                return fn(f)
+            -- Some frames (protected/forbidden ones) give secret answers in
+            -- Forever; testing those is blocked and logged as taint, so skip them.
+            if f.IsForbidden then
+                local forbidden = f:IsForbidden()
+                if ns.IsSecret(forbidden) or forbidden then return end
             end
+            local t = f:GetObjectType()
+            if ns.IsSecret(t) or (t ~= "CheckButton" and t ~= "Button") then return end
+            local visible = f:IsVisible()
+            if ns.IsSecret(visible) or not visible then return end
+            return fn(f)
         end)
         if ok and stop then return end
         f = EnumerateFrames(f)
