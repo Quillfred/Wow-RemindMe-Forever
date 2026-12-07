@@ -18,6 +18,19 @@ Copy the `RemindMeForever` folder into `World of Warcraft/_classic_era_/Interfac
 | Demonic Sacrifice (Warlock) | You know Demonic Pact and Demonic Sacrifice, a demon is out, and your sacrifice buff has worn off. Checked out of combat only. The addon records the buff the first time you cast Demonic Sacrifice (Forever's buffs differ from Classic). Uses your Demonic Sacrifice button's icon and keybind | Options window: on/off |
 | Drain Soul (Warlock) | You're in combat with 0 Soul Shards, know Drain Soul, and your target will give a shard (not grey, not tapped by someone else, not a critter/totem/pet; players only if honorable). Uses your Drain Soul button's icon and keybind | Options window: on/off |
 
+## Spell tooltip numbers
+Damage spell tooltips (spellbook and action bars) get an extra line so you can compare spells:
+
+    17.2 DPS over 18s · 182 per cast sec · 1.93 per mana
+
+- **DoT DPS**: damage over time ÷ its duration (DoTs only; channels skip it).
+- **Per cast sec**: total damage ÷ cast time, at least the 1.5 s global cooldown. For channels, ÷ the channel time.
+- **Per mana**: total damage ÷ mana cost (left out for spells that don't cost mana).
+
+Numbers come from the game: the spell description, cast time and mana cost. Spells whose text
+doesn't match a known damage pattern get no line. Turn the line or each number on/off under
+General → Tooltips. Tests: `lua5.1 tests/test_tooltips.lua`.
+
 ## Options
 Click the minimap button (pocket watch) or type `/rmf` to open the options window:
 test mode, unlock/move, minimap button, icon size (or match Cooldown Manager),

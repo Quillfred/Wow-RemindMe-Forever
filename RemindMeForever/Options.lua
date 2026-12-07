@@ -257,7 +257,33 @@ local function BuildGeneralPage(page)
     end })
     local reset = Button(page, "Reset position & size", 180, function() ns.ResetLayout() end)
     reset:SetPoint("TOPLEFT", 0, y)
-    return -(y - 26)
+    y = y - 26 - 16
+
+    _, y = Section(page, y, "Tooltips")
+    local tips = db.tooltips
+    _, y = Toggle(page, y, { label = "Show spell damage numbers",
+        desc = "Adds a line to damage spell tooltips so you can compare spells at a glance.",
+        get = function() return tips.enabled end,
+        set = function(v) tips.enabled = v; ns.RefreshOptions() end })
+    local subs = {}
+    for _, opt in ipairs({
+        { key = "dps", label = "DoT damage per second" },
+        { key = "perCast", label = "Damage per cast second" },
+        { key = "perMana", label = "Damage per mana" },
+    }) do
+        local cb
+        cb, y = Toggle(page, y, { label = opt.label, indent = 26,
+            get = function() return tips[opt.key] end,
+            set = function(v) tips[opt.key] = v end })
+        subs[#subs + 1] = cb
+    end
+    table.insert(widgets, { refresh = function()
+        for _, cb in ipairs(subs) do
+            cb:SetEnabled(tips.enabled and true or false)
+            cb.label:SetAlpha(tips.enabled and 1 or 0.45)
+        end
+    end })
+    return -y
 end
 
 local function BuildAlertPage(page, alert)

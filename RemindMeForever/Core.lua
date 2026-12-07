@@ -11,6 +11,8 @@ local defaults = {
     iconSize = 64,      -- used when not matching the Cooldown Manager
     matchCooldownManager = true,
     minimap = { hide = false, angle = 215 },
+    -- Damage numbers added to spell tooltips (Tooltips.lua).
+    tooltips = { enabled = true, dps = true, perCast = true, perMana = true },
     alerts = {}, -- per-alert settings, filled from each alert's own defaults
 }
 
@@ -91,6 +93,45 @@ function ns.SpellNameAndIcon(spellID)
         local name, _, icon = GetSpellInfo(spellID)
         return name, icon
     end
+end
+
+-- A spell's description text ("Corrupts the target, causing 309 Shadow damage...").
+function ns.SpellDescription(spellID)
+    if C_Spell and C_Spell.GetSpellDescription then
+        local ok, desc = pcall(C_Spell.GetSpellDescription, spellID)
+        if ok and desc ~= nil then return desc end
+    end
+    if GetSpellDescription then
+        local ok, desc = pcall(GetSpellDescription, spellID)
+        if ok then return desc end
+    end
+end
+
+-- Cast time in milliseconds (0 for instants and channels). Includes talents.
+function ns.SpellCastTimeMs(spellID)
+    if C_Spell and C_Spell.GetSpellInfo then
+        local ok, info = pcall(C_Spell.GetSpellInfo, spellID)
+        if ok and info then return info.castTime end
+    end
+    if GetSpellInfo then
+        local ok, _, _, _, castTime = pcall(GetSpellInfo, spellID)
+        if ok then return castTime end
+    end
+end
+
+-- Mana cost, or nil when the spell costs no mana (health, nothing, unknown).
+-- Returns false instead when the game hides the value (secret).
+function ns.SpellManaCost(spellID)
+    local getCost = (C_Spell and C_Spell.GetSpellPowerCost) or GetSpellPowerCost
+    if not getCost then return nil end
+    local ok, costs = pcall(getCost, spellID)
+    if not ok or type(costs) ~= "table" then return nil end
+    local MANA = (Enum and Enum.PowerType and Enum.PowerType.Mana) or 0
+    for _, c in ipairs(costs) do
+        if ns.IsSecret(c) or ns.IsSecret(c.type) or ns.IsSecret(c.cost) then return false end
+        if c.type == MANA or c.name == "MANA" then return c.cost end
+    end
+    return nil
 end
 
 -- Finds the given spell (any rank) on the pet action bar.
