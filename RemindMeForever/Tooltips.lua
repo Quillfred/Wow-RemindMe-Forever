@@ -168,8 +168,9 @@ end
 ---------------------------------------------------------------------------
 -- Tooltip hook
 ---------------------------------------------------------------------------
--- Set to true if Forever's descriptions turn out NOT to include spell power,
--- to label the numbers "(base)". Not yet checked in game.
+-- Forever's descriptions already include spell power (checked in game: Shadow
+-- Bolt went from 108-113 to 98-103 with 18 less spell power), so the numbers
+-- follow your gear and need no "(base)" label.
 local DESCRIPTIONS_ARE_BASE = false
 
 local CHANNELED = SPELL_CAST_CHANNELED or "Channeled"

@@ -211,6 +211,9 @@ Known Warlock bugs (player reports):
   (confirmed in game with `/dump C_Spell.GetSpellInfo("Soul Link")`). Classic's buff aura is 25228
   (not yet confirmed in Forever).
 - Check any spell in game: `/dump C_Spell.GetSpellInfo("Spell Name")`.
+- Spell descriptions (`C_Spell.GetSpellDescription`) include your spell power: Shadow Bolt
+  went from "108 to 113" to "98 to 103" with 18 less spell power (confirmed 2026-12-07).
+  Low ranks seem to get less than the full spell power bonus, as in Classic.
 
 ## Relevance to RemindMe Forever
 - Pet spells can be on player action bars, directly or inside a macro. The addon finds them with
