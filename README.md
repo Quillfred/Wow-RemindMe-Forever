@@ -15,7 +15,7 @@ Copy the `RemindMeForever` folder into `World of Warcraft/_classic_era_/Interfac
 | Health Funnel (Warlock) | Your pet (any pet except the Voidwalker) is alive and at 20% HP or less, and you know Health Funnel. Uses your Health Funnel button's icon and keybind | `/rmf funnel <1-99>`, `/rmf funnel on/off` |
 | Missing pet (Warlock) | No pet is summoned (not while mounted, on a taxi or dead). Shows the pet you checked in the options, or the Imp when you have no Soul Shards. Uses your summon button's icon and keybind | Options window: pick one learned pet (saved per character; picks the Imp, then the Voidwalker, automatically once learned until you choose yourself) |
 | Soul Link (Warlock) | A pet is out, you've learned Soul Link, and neither you nor your pet has the Soul Link buff. Checked out of combat only (buffs can be hidden in combat). Uses your Soul Link button's icon and keybind | Options window: on/off |
-| Demonic Sacrifice (Warlock) | You know Demonic Pact and Demonic Sacrifice, a demon is out, and your sacrifice buff has worn off. Checked out of combat only. The addon records the buff the first time you cast Demonic Sacrifice (Forever's buffs differ from Classic). Uses your Demonic Sacrifice button's icon and keybind | Options window: on/off |
+| Demonic Sacrifice (Warlock) | With Demonic Pact and Demonic Sacrifice learned, out of combat. (a) Your chosen sacrifice buff (default Burning Shadow from the Imp) is missing: shows Demonic Sacrifice when that demon is out, otherwise its Summon spell first. (b) The buff is up and you have Master Demonologist: shows the Summon spell for the pet you want out (default Succubus/Incubus), never the sacrificed demon. `/rmf list` and `/rmf why` say what to do in words | Options window: Keep up (one buff, or any), Pet to keep out (or don't check) |
 | Drain Soul (Warlock) | You're in combat with 0 Soul Shards, know Drain Soul, and your target will give a shard (not grey, not tapped by someone else, not a critter/totem/pet; players only if honorable). Uses your Drain Soul button's icon and keybind | Options window: on/off |
 
 ## Spell tooltip numbers
@@ -34,7 +34,7 @@ Only the rows that apply are shown (Shadow Bolt and Drain Life have no DPS row).
 
 Numbers come from the game: the spell description (which already includes your spell power), cast time and mana cost. Spells whose text
 doesn't match a known damage pattern get no rows. Turn the rows or each number on/off under
-General → Tooltips. Tests: `lua5.1 tests/test_tooltips.lua`.
+General → Tooltips.
 
 ## Options
 Click the minimap button (pocket watch) or type `/rmf` to open the options window:
@@ -53,9 +53,15 @@ Minimap button: left-click = options, right-click = test mode on/off, drag = mov
 - `reset`: reset position and size
 - `list`: list alerts and their settings
 - `debug`: print what the addon sees on your bars (for keybind problems)
-- `why`: print what the Demonic Sacrifice reminder checks, and what it found (talents, pet, buffs)
+- `why`: print what the Demonic Sacrifice reminder checks, what it found (talents, demon out, buffs) and what to do now
 - `sacrifice <1-99> | on | off`: Voidwalker HP % that shows Sacrifice
 - `funnel <1-99> | on | off`: pet HP % that shows Health Funnel (not for the Voidwalker)
+
+## Tests
+Run from the repository root (no game needed):
+
+    lua5.1 tests/test_tooltips.lua
+    lua5.1 tests/test_sacrifice.lua
 
 ## Adding alerts
 Each alert is one `ns.RegisterAlert({...})` entry in `RemindMeForever/Alerts.lua`, with a

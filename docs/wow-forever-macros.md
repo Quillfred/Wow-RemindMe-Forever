@@ -210,6 +210,14 @@ Known Warlock bugs (player reports):
 - Soul Link (Demonology talent, active spell) **19028**, icon 136160 — same as Classic
   (confirmed in game with `/dump C_Spell.GetSpellInfo("Soul Link")`). Classic's buff aura is 25228
   (not yet confirmed in Forever).
+- Demonic Sacrifice **18788**. Forever's sacrifice buffs (client 1.60.1, swapped from Classic):
+  Imp → **Burning Shadow 18789** (Shadow damage), Succubus/Incubus → **Touch of Fire 18791** (Fire damage),
+  Voidwalker → **Fel Energy 18792** (mana), Felhunter → **Fel Stamina 18790** (health).
+  Only one sacrifice buff at a time.
+- Demonic Pact **425464** (425473 is the "gain the ability" spell): summoning a different demon no longer
+  cancels the sacrifice buff; resummoning the sacrificed demon still does.
+- Master Demonologist (5/5): Imp +10% Fire damage, Voidwalker -10% Physical damage taken,
+  Succubus/Incubus +10% Shadow damage, Felhunter -10% Magic damage taken.
 - Check any spell in game: `/dump C_Spell.GetSpellInfo("Spell Name")`.
 - Spell descriptions (`C_Spell.GetSpellDescription`) include your spell power: Shadow Bolt
   went from "108 to 113" to "98 to 103" with 18 less spell power (confirmed 2026-12-07).

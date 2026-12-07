@@ -353,7 +353,8 @@ local function BuildAlertPage(page, alert)
                     table.insert(widgets, { refresh = function()
                         local ok = not choice.available or choice.available()
                         if ok then cb:Enable() else cb:Disable() end
-                        cb.label:SetText(choice.label .. (ok and "" or "  |cff707075not learned|r"))
+                        local why = choice.unavailableText or "not learned"
+                        cb.label:SetText(choice.label .. (ok and "" or ("  |cff707075" .. why .. "|r")))
                         cb.label:SetFontObject(ok and "GameFontHighlight" or "GameFontDisable")
                         if cb.iconTex then cb.iconTex:SetDesaturated(not ok); cb.iconTex:SetAlpha(ok and 1 or 0.5) end
                     end })
