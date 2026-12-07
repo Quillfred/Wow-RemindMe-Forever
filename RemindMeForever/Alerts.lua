@@ -388,9 +388,44 @@ local function DemonicSacrificeIDs()
     return ids
 end
 
+local function KnowsDemonicSacrifice()
+    if ns.PlayerKnowsSpell(DemonicSacrificeIDs()) then return true, "spell known" end
+    return ns.KnowsTalentByName("Demonic Sacrifice")
+end
+
 local function KnowsDemonicPact()
-    local id = ns.SpellIDByName("Demonic Pact")
-    return id ~= nil and ns.PlayerKnowsSpell({ id })
+    return ns.KnowsTalentByName("Demonic Pact")
+end
+
+local function SacrificeBuffLists(s)
+    local ids, names = { unpack(SACRIFICE_BUFF_IDS) }, { unpack(SACRIFICE_BUFF_NAMES) }
+    for sid, bname in pairs(s.buffs or {}) do
+        table.insert(ids, sid)
+        if type(bname) == "string" then table.insert(names, bname) end
+    end
+    return ids, names
+end
+
+-- Player buffs as "Name (id, 87 m)" strings, for /rmf why.
+local function DescribePlayerBuffs()
+    local out = {}
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return out end
+    local now = GetTime()
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        if not ok or aura == nil then break end
+        if ns.IsSecret(aura) or ns.IsSecret(aura.name) or ns.IsSecret(aura.spellId) then
+            out[#out + 1] = "(hidden)"
+        else
+            local left = ""
+            local exp = aura.expirationTime
+            if not ns.IsSecret(exp) and type(exp) == "number" and exp > 0 then
+                left = ", " .. math.floor((exp - now) / 60 + 0.5) .. " m"
+            end
+            out[#out + 1] = string.format("%s (%s%s)", tostring(aura.name), tostring(aura.spellId), left)
+        end
+    end
+    return out
 end
 
 local function SacrificeSettings()
@@ -447,14 +482,34 @@ ns.RegisterAlert({
         if InCombatLockdown() then return false end
         if UnitIsDeadOrGhost("player") then return false end
         if not HasLivePet() then return false end
-        if not ns.PlayerKnowsSpell(DemonicSacrificeIDs()) then return false end
+        if not KnowsDemonicSacrifice() then return false end
         if not KnowsDemonicPact() then return false end
-        local ids, names = { unpack(SACRIFICE_BUFF_IDS) }, { unpack(SACRIFICE_BUFF_NAMES) }
-        for sid, bname in pairs(s.buffs or {}) do
-            table.insert(ids, sid)
-            if type(bname) == "string" then table.insert(names, bname) end
-        end
+        local ids, names = SacrificeBuffLists(s)
         return ns.UnitHasBuff("player", ids, names) == false
+    end,
+
+    explain = function(s)
+        local function yn(v) return v and "|cff00ff00yes|r" or "|cffff0000no|r" end
+        local lines = {}
+        lines[#lines + 1] = "enabled: " .. yn(s.enabled)
+        lines[#lines + 1] = "out of combat: " .. yn(not InCombatLockdown())
+        lines[#lines + 1] = "alive: " .. yn(not UnitIsDeadOrGhost("player"))
+        lines[#lines + 1] = "demon out: " .. yn(HasLivePet())
+        local ds, dsHow = KnowsDemonicSacrifice()
+        lines[#lines + 1] = "knows Demonic Sacrifice: " .. yn(ds) .. " (" .. tostring(dsHow) .. ")"
+        local dp, dpHow = KnowsDemonicPact()
+        lines[#lines + 1] = "knows Demonic Pact: " .. yn(dp) .. " (" .. tostring(dpHow) .. ")"
+        local ids, names = SacrificeBuffLists(s)
+        local has = ns.UnitHasBuff("player", ids, names)
+        lines[#lines + 1] = "sacrifice buff on you: " .. (has == nil and "can't tell (hidden)" or yn(has))
+        local learned = {}
+        for sid, bname in pairs(s.buffs or {}) do
+            learned[#learned + 1] = (type(bname) == "string" and bname or "?") .. " (" .. sid .. ")"
+        end
+        lines[#lines + 1] = "recorded sacrifice buffs: " .. (#learned > 0 and table.concat(learned, ", ") or "none yet")
+        local buffs = DescribePlayerBuffs()
+        lines[#lines + 1] = "your buffs: " .. (#buffs > 0 and table.concat(buffs, ", ") or "none")
+        return lines
     end,
 
     display = function(s)

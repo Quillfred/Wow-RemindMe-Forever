@@ -53,6 +53,7 @@ Minimap button: left-click = options, right-click = test mode on/off, drag = mov
 - `reset`: reset position and size
 - `list`: list alerts and their settings
 - `debug`: print what the addon sees on your bars (for keybind problems)
+- `why`: print what the Demonic Sacrifice reminder checks, and what it found (talents, pet, buffs)
 - `sacrifice <1-99> | on | off`: Voidwalker HP % that shows Sacrifice
 - `funnel <1-99> | on | off`: pet HP % that shows Health Funnel (not for the Voidwalker)
 

@@ -586,6 +586,33 @@ function ns.PlayerKnowsSpell(spellIDs)
     return false
 end
 
+-- True if the player has the talent (or spell) with this name, plus how it was
+-- found. Tries the spellbook first, then the talent tree, since passive talents
+-- aren't always findable by name as spells.
+function ns.KnowsTalentByName(name)
+    local id = ns.SpellIDByName(name)
+    if id and ns.PlayerKnowsSpell({ id }) then return true, "spell " .. id end
+    if GetNumTalentTabs and GetNumTalents and GetTalentInfo then
+        local okTabs, tabs = pcall(GetNumTalentTabs)
+        if okTabs and type(tabs) == "number" and not ns.IsSecret(tabs) then
+            for tab = 1, tabs do
+                local okN, n = pcall(GetNumTalents, tab)
+                if okN and type(n) == "number" and not ns.IsSecret(n) then
+                    for i = 1, n do
+                        local ok, tname, _, _, _, rank = pcall(GetTalentInfo, tab, i)
+                        if ok and tname == name and not ns.IsSecret(rank) and type(rank) == "number" then
+                            if rank > 0 then return true, "talent tree, rank " .. rank end
+                            return false, "talent tree, not taken"
+                        end
+                    end
+                end
+            end
+        end
+    end
+    if id then return false, "spell " .. id .. " not known" end
+    return false, "not found by name"
+end
+
 -- "Name-Realm" for per-character settings.
 function ns.CharacterKey()
     return (UnitName("player") or "?") .. "-" .. (GetRealmName() or "?")
@@ -1008,6 +1035,7 @@ local function Help()
     Print("  minimap on|off - show or hide the minimap button")
     Print("  reset          - reset position and size")
     Print("  list           - list alerts and their settings")
+    Print("  why            - show why the Demonic Sacrifice reminder is or isn't up")
     for _, alert in ipairs(ns.alerts) do
         if alert.help then Print("  " .. alert.help) end
     end
@@ -1056,6 +1084,17 @@ SlashCmdList.REMINDMEFOREVER = function(msg)
                 ns.DebugSpellButtons(alert.name, alert.buttonSpells(db.alerts[alert.key]))
             end
         end
+    elseif cmd == "why" then
+        local any = false
+        for _, alert in ipairs(ns.alerts) do
+            if alert.explain and (not alert.class or alert.class == ns.playerClass)
+                and (rest == "" or rest:lower() == alert.key:lower() or rest:lower() == (alert.slash or ""):lower()) then
+                any = true
+                Print(alert.name .. ":")
+                for _, line in ipairs(alert.explain(db.alerts[alert.key])) do Print("  " .. line) end
+            end
+        end
+        if not any then Print("nothing to explain.") end
     elseif cmd == "reset" then
         ns.ResetLayout()
         Print("position and size reset.")
