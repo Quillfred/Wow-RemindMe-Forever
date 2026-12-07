@@ -18,6 +18,13 @@ end
 local function near(a, b, eps) return a ~= nil and b ~= nil and math.abs(a - b) <= (eps or 1e-6) end
 local function show(v) return v == nil and "nil" or tostring(v) end
 
+local function rowsText(rows)
+    if not rows then return "nil" end
+    local out = {}
+    for _, r in ipairs(rows) do out[#out + 1] = r[1] .. "=" .. r[2] end
+    return table.concat(out, " | ")
+end
+
 ---------------------------------------------------------------------------
 -- Parsing
 ---------------------------------------------------------------------------
@@ -83,8 +90,15 @@ n = ns.SpellDamageNumbers({ dot = 309, dotDur = 18 }, 1700, false, 160)
 check("Corruption DoT DPS 17.2", n and string.format("%.1f", n.dps) == "17.2", n and show(n.dps))
 check("Corruption per cast sec 182", n and math.floor(n.perCast + 0.5) == 182, n and show(n.perCast))
 check("Corruption per mana 1.93", n and string.format("%.2f", n.perMana) == "1.93", n and show(n.perMana))
-local line = ns.FormatSpellDamageLine(n)
-check("Corruption line", line == "17.2 DPS over 18s \194\183 182 per cast sec \194\183 1.93 per mana", line)
+local rows = rowsText(ns.FormatSpellDamageRows(n))
+check("Corruption rows", rows == "DPS (over 18 sec)=17.2 | Damage per cast second=182 | Damage per mana=1.93", rows)
+
+-- In-game Corruption Rank 4: 424 over 18 sec, 160 mana. 246 per cast second
+-- matches a cast time of about 1724 ms that the tooltip rounds to "1.7 sec".
+n = ns.SpellDamageNumbers({ dot = 424, dotDur = 18 }, 1724, false, 160)
+rows = rowsText(ns.FormatSpellDamageRows(n))
+check("Corruption Rank 4 rows (23.6 / 246 / 2.65)",
+    rows == "DPS (over 18 sec)=23.6 | Damage per cast second=246 | Damage per mana=2.65", rows)
 
 -- Instant DoT (Improved Corruption 5/5): castTime 0, not channeled -> 1.5 s floor
 n = ns.SpellDamageNumbers({ dot = 309, dotDur = 18 }, 0, false, 160)
@@ -95,7 +109,8 @@ n = ns.SpellDamageNumbers({ direct = 15.5 }, 1700, false, 25)
 check("direct: no DoT DPS", n and n.dps == nil)
 check("direct: per cast sec", n and near(n.perCast, 15.5 / 1.7))
 check("direct: per mana", n and near(n.perMana, 0.62))
-check("direct line", ns.FormatSpellDamageLine(n) == "9 per cast sec \194\183 0.62 per mana", ns.FormatSpellDamageLine(n))
+rows = rowsText(ns.FormatSpellDamageRows(n))
+check("direct rows: no DPS row", rows == "Damage per cast second=9 | Damage per mana=0.62", rows)
 
 -- Direct + DoT: Immolate 11 + 20 over 15, 2 s cast, 25 mana
 n = ns.SpellDamageNumbers({ direct = 11, dot = 20, dotDur = 15 }, 2000, false, 25)
@@ -107,18 +122,23 @@ check("direct+DoT: per mana uses total", n and near(n.perMana, 31 / 25))
 n = ns.SpellDamageNumbers({ dot = 50, dotDur = 5 }, 0, true, 55)
 check("channel: per cast = total / channel time", n and near(n.perCast, 10))
 check("channel: no separate DoT DPS", n and n.dps == nil)
+rows = rowsText(ns.FormatSpellDamageRows(n))
+check("channel rows: Drain Life has no DPS row", rows == "Damage per cast second=10 | Damage per mana=0.91", rows)
 
 -- Non-mana cost: skip per mana
 n = ns.SpellDamageNumbers({ direct = 100 }, 0, false, nil)
 check("no mana cost: per mana skipped", n and n.perMana == nil and near(n.perCast, 100 / 1.5))
+rows = rowsText(ns.FormatSpellDamageRows(n))
+check("no mana cost: no per-mana row", rows == "Damage per cast second=67", rows)
 
 -- Options: hide some numbers
 n = ns.SpellDamageNumbers({ dot = 309, dotDur = 18 }, 1700, false, 160)
-check("only per mana shown", ns.FormatSpellDamageLine(n, { dps = false, perCast = false, perMana = true }) == "1.93 per mana")
-check("all hidden -> no line", ns.FormatSpellDamageLine(n, { dps = false, perCast = false, perMana = false }) == nil)
-check("base label", ns.FormatSpellDamageLine(n, nil, true):find("%(base%)$") ~= nil)
-check("fractional duration", ns.FormatSpellDamageLine(ns.SpellDamageNumbers({ dot = 30, dotDur = 4.5 }, 0, false, nil))
-    :find("over 4.5s", 1, true) ~= nil)
+rows = rowsText(ns.FormatSpellDamageRows(n, { dps = false, perCast = false, perMana = true }))
+check("only per mana shown", rows == "Damage per mana=1.93", rows)
+check("all hidden -> no rows", ns.FormatSpellDamageRows(n, { dps = false, perCast = false, perMana = false }) == nil)
+rows = rowsText(ns.FormatSpellDamageRows(ns.SpellDamageNumbers({ dot = 30, dotDur = 4.5 }, 0, false, nil)))
+check("fractional duration in label", rows:find("DPS (over 4.5 sec)=6.7", 1, true) ~= nil, rows)
+check("nil numbers -> no rows", ns.FormatSpellDamageRows(nil) == nil)
 check("nil parse -> nil numbers", ns.SpellDamageNumbers(nil, 1500, false, 10) == nil)
 
 print(string.format("\n%d/%d passed", count - failures, count))

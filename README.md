@@ -19,16 +19,21 @@ Copy the `RemindMeForever` folder into `World of Warcraft/_classic_era_/Interfac
 | Drain Soul (Warlock) | You're in combat with 0 Soul Shards, know Drain Soul, and your target will give a shard (not grey, not tapped by someone else, not a critter/totem/pet; players only if honorable). Uses your Drain Soul button's icon and keybind | Options window: on/off |
 
 ## Spell tooltip numbers
-Damage spell tooltips (spellbook and action bars) get an extra line so you can compare spells:
+Damage spell tooltips (spellbook and action bars) get a few extra rows below the description,
+grey labels on the left and white values on the right, so you can compare spells:
 
-    17.2 DPS over 18s · 182 per cast sec · 1.93 per mana
+    DPS (over 18 sec)                 23.6
+    Damage per cast second             246
+    Damage per mana                   2.65
+
+Only the rows that apply are shown (Shadow Bolt and Drain Life have no DPS row).
 
 - **DoT DPS**: damage over time ÷ its duration (DoTs only; channels skip it).
 - **Per cast sec**: total damage ÷ cast time, at least the 1.5 s global cooldown. For channels, ÷ the channel time.
 - **Per mana**: total damage ÷ mana cost (left out for spells that don't cost mana).
 
-Numbers come from the game: the spell description, cast time and mana cost. Spells whose text
-doesn't match a known damage pattern get no line. Turn the line or each number on/off under
+Numbers come from the game: the spell description (which already includes your spell power), cast time and mana cost. Spells whose text
+doesn't match a known damage pattern get no rows. Turn the rows or each number on/off under
 General → Tooltips. Tests: `lua5.1 tests/test_tooltips.lua`.
 
 ## Options

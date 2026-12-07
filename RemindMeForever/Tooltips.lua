@@ -1,13 +1,13 @@
 -- RemindMe Forever: damage numbers on spell tooltips.
--- Adds a line like "17.2 DPS over 18s · 182 per cast sec · 1.93 per mana" to
--- damage spells, read from the game (description text, cast time, mana cost).
+-- Adds rows like "DPS (over 18 sec)  17.2 / Damage per cast second  182 /
+-- Damage per mana  1.93" to damage spells, read from the game (description
+-- text, cast time, mana cost).
 -- The parsing and maths below are pure functions (no game API) so they can be
 -- tested outside the game; the tooltip hook is at the bottom.
 
 local ADDON, ns = ...
 
 local GCD = 1.5 -- seconds; the floor for instant casts
-local DOT = "\194\183" -- middle dot separator
 
 ---------------------------------------------------------------------------
 -- Description parsing (English descriptions)
@@ -145,24 +145,22 @@ local function Seconds(s)
 end
 
 -- show: { dps = bool, perCast = bool, perMana = bool } (nil = all on).
--- base: true to mark the numbers as not including spell power.
-function ns.FormatSpellDamageLine(nums, show, base)
+-- Returns a list of { label, value } rows, or nil when there is nothing to show.
+function ns.FormatSpellDamageRows(nums, show)
     if not nums then return nil end
     show = show or {}
-    local parts = {}
+    local rows = {}
     if nums.dps and show.dps ~= false then
-        parts[#parts + 1] = string.format("%.1f DPS over %ss", nums.dps, Seconds(nums.dotDur))
+        rows[#rows + 1] = { "DPS (over " .. Seconds(nums.dotDur) .. " sec)", string.format("%.1f", nums.dps) }
     end
     if nums.perCast and show.perCast ~= false then
-        parts[#parts + 1] = string.format("%d per cast sec", Round(nums.perCast))
+        rows[#rows + 1] = { "Damage per cast second", string.format("%d", Round(nums.perCast)) }
     end
     if nums.perMana and show.perMana ~= false then
-        parts[#parts + 1] = string.format("%.2f per mana", nums.perMana)
+        rows[#rows + 1] = { "Damage per mana", string.format("%.2f", nums.perMana) }
     end
-    if #parts == 0 then return nil end
-    local line = table.concat(parts, " " .. DOT .. " ")
-    if base then line = line .. " (base)" end
-    return line
+    if #rows == 0 then return nil end
+    return rows
 end
 
 ---------------------------------------------------------------------------
@@ -170,11 +168,10 @@ end
 ---------------------------------------------------------------------------
 -- Forever's descriptions already include spell power (checked in game: Shadow
 -- Bolt went from 108-113 to 98-103 with 18 less spell power), so the numbers
--- follow your gear and need no "(base)" label.
-local DESCRIPTIONS_ARE_BASE = false
+-- follow your gear.
 
 local CHANNELED = SPELL_CAST_CHANNELED or "Channeled"
-local LINE_COLOR = { 0.55, 0.78, 1.0 } -- soft blue, apart from the yellow description
+local LABEL_COLOR = { 0.65, 0.65, 0.65 } -- grey labels, white values
 
 -- True if the tooltip shows the "Channeled" cast line.
 local function TooltipSaysChanneled(tooltip, data)
@@ -224,11 +221,15 @@ local function Annotate(tooltip, data)
 
     local channeled = (castMs == nil or castMs == 0) and TooltipSaysChanneled(tooltip, data)
     local nums = ns.SpellDamageNumbers(parsed, castMs, channeled, mana)
-    local line = ns.FormatSpellDamageLine(nums, settings, DESCRIPTIONS_ARE_BASE)
-    if not line then return end
+    local rows = ns.FormatSpellDamageRows(nums, settings)
+    if not rows then return end
 
     tooltip.rmfSpellLine = spellID
-    tooltip:AddLine(line, LINE_COLOR[1], LINE_COLOR[2], LINE_COLOR[3], true)
+    tooltip:AddLine(" ") -- gap below the yellow description
+    local r, g, b = LABEL_COLOR[1], LABEL_COLOR[2], LABEL_COLOR[3]
+    for _, row in ipairs(rows) do
+        tooltip:AddDoubleLine(row[1], row[2], r, g, b, 1, 1, 1) -- double lines never wrap
+    end
     tooltip:Show()
 end
 
