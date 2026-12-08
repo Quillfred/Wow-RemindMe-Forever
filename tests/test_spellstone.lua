@@ -73,8 +73,11 @@ p = ns.SpellstonePlan(base({ stoneInBags = NIL }))
 check("no enchant, none in bags: create", str(p) == "create", str(p))
 check("create: no label with shards", ns.SpellstonePlanLabel(p) == nil)
 p = ns.SpellstonePlan(base({ stoneInBags = NIL, shards = 0 }))
-check("none in bags, 0 shards: create, label '0 shards'",
-    str(p) == "create noShards" and ns.SpellstonePlanLabel(p) == "0 shards", str(p))
+check("none in bags, 0 shards: nothing (can't pay for Create Spellstone)", p == nil, str(p))
+p = ns.SpellstonePlan(base({ stoneInBags = 13603, shards = 0 }))
+check("stone in bags, 0 shards: still use it (no shard needed)", str(p) == "use 13603", str(p))
+p = ns.SpellstonePlan(base({ stoneInBags = NIL, shards = 0, enchant = enchant(8059, 3), warnMinutes = 5 }))
+check("warning window, no stone, 0 shards: nothing", p == nil, str(p))
 
 ---------------------------------------------------------------------------
 -- Another enchant on the main hand

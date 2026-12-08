@@ -33,7 +33,8 @@ end
 --   shards       = Soul Shards in your bags,
 -- }
 -- Returns plan, recheckSeconds:
---   plan = nil, or { action = "use" | "create", item = id, minutesLeft = n|nil, noShards = bool }
+--   plan = nil, or { action = "use" | "create", item = id, minutesLeft = n|nil }
+--   (create only when you have a Soul Shard to pay for it)
 --   recheckSeconds = when the answer will change on its own (the enchant
 --   running out fires no event), or nil.
 function ns.SpellstonePlan(state)
@@ -65,8 +66,9 @@ function ns.SpellstonePlan(state)
     if state.stoneInBags then
         plan.action, plan.item = "use", state.stoneInBags
     else
+        -- Creating one costs a Soul Shard: say nothing until you have one.
+        if (state.shards or 0) == 0 then return nil, recheck end
         plan.action = "create"
-        plan.noShards = (state.shards or 0) == 0
     end
     return plan, recheck
 end
@@ -75,7 +77,6 @@ end
 function ns.SpellstonePlanLabel(plan)
     if not plan then return nil end
     if plan.minutesLeft then return plan.minutesLeft .. "m left" end
-    if plan.action == "create" and plan.noShards then return "0 shards" end
     return nil
 end
 
@@ -85,6 +86,5 @@ function ns.SpellstonePlanText(plan)
     local head = plan.minutesLeft and ("Spellstone ends in " .. plan.minutesLeft .. "m")
         or "Spellstone worn off"
     if plan.action == "use" then return head .. ": use your Spellstone" end
-    if plan.noShards then return head .. ": create a Spellstone (you need a Soul Shard)" end
     return head .. ": create a Spellstone"
 end

@@ -478,9 +478,12 @@ local function SummonPet(kind)
     return succ
 end
 
+-- Known, and affordable: every demon but the Imp costs a Soul Shard.
 local function CanSummon(kind)
     local pet = SummonPet(kind)
-    return pet ~= nil and PetKnown(pet)
+    if pet == nil or not PetKnown(pet) then return false end
+    if kind ~= "imp" and (ns.GetItemCount(SOUL_SHARD_ITEM) or 0) == 0 then return false end
+    return true
 end
 
 local function SacrificeSettings()
@@ -651,7 +654,7 @@ end
 ns.RegisterAlert({
     key = "demonicSacrifice",
     name = "Demonic Sacrifice",
-    description = "With Demonic Pact: keeps your chosen sacrifice buff up. If it's missing, shows Demonic Sacrifice when the right demon is out, or that demon's Summon spell first. With Master Demonologist, then shows the Summon spell for the demon you want out. Checked out of combat, since buffs can be hidden from addons in combat.",
+    description = "With Demonic Pact: keeps your chosen sacrifice buff up. If it's missing, shows Demonic Sacrifice when the right demon is out, or that demon's Summon spell first (once you have a Soul Shard for it; the Imp needs none). With Master Demonologist, then shows the Summon spell for the demon you want out. Checked out of combat, since buffs can be hidden from addons in combat.",
     class = "WARLOCK",
     iconSpellID = 18788,
     testLabel = "sac Imp",
@@ -661,7 +664,7 @@ ns.RegisterAlert({
     end,
     events = { "UNIT_PET", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
                "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PET_BAR_UPDATE",
-               "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" },
+               "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "BAG_UPDATE_DELAYED" },
     unitEvents = { player = { "UNIT_AURA" } },
     options = {
         { type = "toggle", key = "enabled", label = "Enable",
@@ -819,10 +822,10 @@ end
 ns.RegisterAlert({
     key = "spellstone",
     name = "Spellstone",
-    description = "Shows your Spellstone when its enchant is gone from your main-hand weapon (or was never applied), or Create Spellstone when you have none in your bags.",
+    description = "Shows your Spellstone when its enchant is gone from your main-hand weapon (or was never applied), or Create Spellstone when you have none in your bags and a Soul Shard to make one.",
     class = "WARLOCK",
     iconSpellID = 2362,
-    testLabel = "0 shards",
+    testLabel = "3m left",
     defaults = { enabled = true, warnMinutes = 0, replaceOthers = false, inCombat = true },
     events = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "SPELLS_CHANGED",
                "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
