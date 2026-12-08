@@ -741,6 +741,159 @@ ns.RegisterAlert({
 })
 
 ---------------------------------------------------------------------------
+-- Warlock: Spellstone gone from the main-hand weapon -> use one, or create one.
+-- The decisions are in SpellstonePlan.lua.
+---------------------------------------------------------------------------
+-- One stable table per item, for the button cache.
+local STONE_BUTTON_IDS = {}
+for _, id in ipairs(ns.SPELLSTONE_ITEMS) do STONE_BUTTON_IDS[id] = { id } end
+
+local function StoneInBags()
+    for _, id in ipairs(ns.SPELLSTONE_ITEMS) do
+        local n = ns.GetItemCount(id)
+        if n and not ns.IsSecret(n) and n > 0 then return id end
+    end
+end
+
+-- The enchant on the main hand in the shape SpellstonePlan wants, or nil.
+local function SpellstoneEnchant()
+    local e = ns.MainHandEnchant()
+    if not e then return nil end
+    if not e.has then return { has = false } end
+    local name = e.tooltipName
+    if name == "" then name = "not a spellstone" end
+    return { has = true, msLeft = e.msLeft, spellstone = ns.IsSpellstoneEnchant(e.id, name) }
+end
+
+local function SpellstoneState(s)
+    local weapon = GetInventoryItemID and GetInventoryItemID("player", 16)
+    return {
+        known = ns.PlayerKnowsSpell(ns.SPELLSTONE_CREATE_IDS),
+        dead = UnitIsDeadOrGhost("player"),
+        mounted = (IsMounted and IsMounted()) or (UnitOnTaxi and UnitOnTaxi("player")) or false,
+        hasWeapon = weapon ~= nil and not ns.IsSecret(weapon),
+        inCombat = InCombatLockdown(),
+        inCombatToo = s.inCombat,
+        enchant = SpellstoneEnchant(),
+        warnMinutes = s.warnMinutes or 0,
+        replaceOthers = s.replaceOthers,
+        stoneInBags = StoneInBags(),
+        shards = ns.GetItemCount(SOUL_SHARD_ITEM) or 0,
+    }
+end
+
+-- The enchant running out fires no event, so check again right when it will.
+-- Checks run on many events, so keep one timer and only move it when the
+-- target time changes.
+local stoneTimer, stoneTimerAt, stoneTimerToken = nil, nil, 0
+local function ScheduleSpellstoneRecheck(seconds)
+    if not C_Timer then return end
+    local at = seconds and (GetTime() + seconds) or nil
+    if at and stoneTimerAt and math.abs(at - stoneTimerAt) < 1 then return end
+    if stoneTimer and stoneTimer.Cancel then stoneTimer:Cancel() end
+    stoneTimer, stoneTimerAt = nil, at
+    stoneTimerToken = stoneTimerToken + 1
+    if not at then return end
+    local mine = stoneTimerToken
+    local function fire()
+        if mine ~= stoneTimerToken then return end
+        stoneTimer, stoneTimerAt = nil, nil
+        ns.Evaluate()
+    end
+    if C_Timer.NewTimer then
+        stoneTimer = C_Timer.NewTimer(seconds, fire)
+    else
+        C_Timer.After(seconds, fire)
+    end
+end
+
+local lastStonePlan
+
+local function HighestKnownCreate()
+    for _, id in ipairs(ns.SPELLSTONE_CREATE_IDS) do
+        if ns.PlayerKnowsSpell({ id }) then return id end
+    end
+    return ns.SPELLSTONE_CREATE_IDS[#ns.SPELLSTONE_CREATE_IDS]
+end
+
+ns.RegisterAlert({
+    key = "spellstone",
+    name = "Spellstone",
+    description = "Shows your Spellstone when its enchant is gone from your main-hand weapon (or was never applied), or Create Spellstone when you have none in your bags.",
+    class = "WARLOCK",
+    iconSpellID = 2362,
+    testLabel = "0 shards",
+    defaults = { enabled = true, warnMinutes = 0, replaceOthers = false, inCombat = true },
+    events = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "SPELLS_CHANGED",
+               "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
+               "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+               "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED" },
+    unitEvents = { player = { "UNIT_INVENTORY_CHANGED" } },
+    options = {
+        { type = "toggle", key = "enabled", label = "Enable",
+          desc = "Only once you've learned Create Spellstone." },
+        { type = "slider", key = "warnMinutes", label = "Warn before it ends", min = 0, max = 10, suffix = " min" },
+        { type = "toggle", key = "replaceOthers", label = "Also replace other weapon enchants",
+          desc = "Off: an oil or other stone on your weapon counts as fine." },
+        { type = "toggle", key = "inCombat", label = "In combat too",
+          desc = "Using the stone works in combat; creating one is a 5 sec cast." },
+    },
+
+    check = function(s)
+        local plan, recheck = ns.SpellstonePlan(SpellstoneState(s))
+        ScheduleSpellstoneRecheck(recheck)
+        lastStonePlan = plan
+        if not plan then return false end
+        return true, ns.SpellstonePlanLabel(plan)
+    end,
+
+    display = function(s)
+        local plan = lastStonePlan
+        if plan and plan.action == "use" then
+            local tex, key = ns.ItemButtonInfo(STONE_BUTTON_IDS[plan.item])
+            return tex or ns.ItemIcon(plan.item), key
+        end
+        local tex, key = ns.SpellButtonInfo(ns.SPELLSTONE_CREATE_IDS)
+        if not tex then
+            local _
+            _, tex = ns.SpellNameAndIcon(HighestKnownCreate())
+        end
+        return tex, key
+    end,
+    buttonSpells = function() return ns.SPELLSTONE_CREATE_IDS end,
+
+    describe = function(s)
+        local plan = ns.SpellstonePlan(SpellstoneState(s))
+        if plan then return ns.SpellstonePlanText(plan) end
+        return "Spellstone missing from your main-hand weapon (use it, or create one)"
+    end,
+
+    explain = function(s)
+        local function yn(v) return v and "|cff00ff00yes|r" or "|cffff0000no|r" end
+        local st = SpellstoneState(s)
+        local lines = {}
+        lines[#lines + 1] = "enabled: " .. yn(s.enabled)
+        lines[#lines + 1] = "knows Create Spellstone: " .. yn(st.known)
+        lines[#lines + 1] = "main-hand weapon: " .. yn(st.hasWeapon) .. ", dead: " .. yn(st.dead)
+            .. ", mounted/taxi: " .. yn(st.mounted) .. ", in combat: " .. yn(st.inCombat)
+        local raw = ns.MainHandEnchant()
+        if not raw then
+            lines[#lines + 1] = "main-hand enchant: can't tell (hidden or no API)"
+        else
+            lines[#lines + 1] = ("main-hand enchant: %s, id %s, %s left%s"):format(
+                raw.has and "yes" or "none", tostring(raw.id),
+                raw.msLeft and (math.floor(raw.msLeft / 60000) .. " min") or "?",
+                raw.tooltipName and (", tooltip: " .. raw.tooltipName) or "")
+        end
+        lines[#lines + 1] = "Spellstone in bags: " .. (st.stoneInBags and tostring(ns.ItemName(st.stoneInBags) or st.stoneInBags) or "none")
+            .. ", Soul Shards: " .. tostring(st.shards)
+        local plan = ns.SpellstonePlan(st)
+        lines[#lines + 1] = "now: " .. (plan and ns.SpellstonePlanText(plan) or "nothing to do")
+        return lines
+    end,
+})
+
+---------------------------------------------------------------------------
 -- Warlock: out of Soul Shards in combat -> Drain Soul
 ---------------------------------------------------------------------------
 -- All ranks of Drain Soul (Classic).

@@ -218,6 +218,10 @@ Known Warlock bugs (player reports):
   cancels the sacrifice buff; resummoning the sacrificed demon still does.
 - Master Demonologist (5/5): Imp +10% Fire damage, Voidwalker -10% Physical damage taken,
   Succubus/Incubus +10% Shadow damage, Felhunter -10% Magic damage taken.
+- Spellstone is a **temporary weapon enchant** on the main hand for 2 hours (not a buff on you):
+  Create Spellstone 2362 / 17727 / 17728; items Spellstone 5522, Greater 13602, Major 13603 (use
+  spells 1237152 / 1237156 / 1237159); enchants "Spellstone 1/2/3" = 8059 / 8060 / 8061.
+  Check it with `/dump GetWeaponEnchantInfo()`.
 - Check any spell in game: `/dump C_Spell.GetSpellInfo("Spell Name")`.
 - Spell descriptions (`C_Spell.GetSpellDescription`) include your spell power: Shadow Bolt
   went from "108 to 113" to "98 to 103" with 18 less spell power (confirmed 2026-12-07).

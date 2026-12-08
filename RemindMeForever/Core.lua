@@ -464,6 +464,166 @@ function ns.SpellButtonInfo(spellIDs)
     return tex, key
 end
 
+---------------------------------------------------------------------------
+-- Items on action bars (e.g. a Spellstone), found the same way as spells.
+---------------------------------------------------------------------------
+function ns.ItemIcon(itemID)
+    if C_Item and C_Item.GetItemIconByID then
+        local ok, icon = pcall(C_Item.GetItemIconByID, itemID)
+        if ok and icon then return icon end
+    end
+    if GetItemIcon then
+        local ok, icon = pcall(GetItemIcon, itemID)
+        if ok then return icon end
+    end
+end
+
+function ns.ItemName(itemID)
+    if C_Item and C_Item.GetItemNameByID then
+        local ok, name = pcall(C_Item.GetItemNameByID, itemID)
+        if ok and name then return name end
+    end
+    if GetItemInfo then
+        local ok, name = pcall(GetItemInfo, itemID)
+        if ok then return name end
+    end
+end
+
+local function ItemIDFrom(v)
+    if ns.IsSecret(v) then return nil end
+    if type(v) == "number" then return v end
+    if type(v) == "string" then return tonumber(v:match("item:(%d+)") or v) end
+end
+
+-- Does action slot `slot` hold one of these items (directly or via a macro)?
+local function ItemActionMatches(slot, ids, names, icons)
+    if not A_HasAction(slot) then return false end
+    local kind, id = A_GetActionInfo(slot)
+    if ns.IsSecret(kind) or ns.IsSecret(id) then return false end
+    if kind == "item" then
+        local itemID = ItemIDFrom(id)
+        return itemID ~= nil and ids[itemID] == true
+    elseif kind == "macro" then
+        if GetMacroItem then
+            local ok, name, link = pcall(GetMacroItem, id)
+            if ok then
+                if name and not ns.IsSecret(name) and names[name] then return true end
+                local itemID = link and ItemIDFrom(link)
+                if itemID and ids[itemID] then return true end
+            end
+        end
+        local tex = A_GetActionTexture(slot)
+        if tex and not ns.IsSecret(tex) and icons[tex] then return true end
+    end
+    return false
+end
+
+-- Texture and keybind for an item on your bars (any bar addon). Same rules and
+-- cache as ns.SpellButtonInfo; pass the same table each time.
+function ns.ItemButtonInfo(itemIDs)
+    local cached = buttonCache[itemIDs]
+    if cached and (cached.key or GetTime() < cached.retryAt) then
+        return cached.tex, cached.key
+    end
+    local ids, names, icons = {}, {}, {}
+    for _, id in ipairs(itemIDs) do
+        ids[id] = true
+        local n = ns.ItemName(id)
+        if n then names[n] = true end
+        local icon = ns.ItemIcon(id)
+        if icon then icons[icon] = true end
+    end
+    local tex, key
+
+    -- 1) Visible buttons from any bar addon.
+    ForEachVisibleButton(function(btn)
+        local kind, value = ButtonAction(btn)
+        local match = false
+        if kind == "action" then
+            match = ItemActionMatches(value, ids, names, icons)
+        elseif kind == "item" then
+            local itemID = ItemIDFrom(value)
+            match = itemID ~= nil and ids[itemID] == true
+        end
+        if not match and kind ~= "pet" then
+            local bt = ButtonTexture(btn)
+            if bt and not ns.IsSecret(bt) and icons[bt] and ButtonHasHotkeyRegion(btn) then
+                match = true
+            end
+        end
+        if not match then return false end
+        tex = tex or ButtonTexture(btn)
+        key = ButtonHotkeyText(btn) or ButtonBindingKey(btn)
+            or (kind == "action" and ns.ActionSlotHotkey(value)) or nil
+        if key then
+            tex = ButtonTexture(btn) or tex
+            return true
+        end
+    end)
+
+    -- 2) Action slots on bars that aren't visible (binding lookup only).
+    if not key and ActionAPI("GetActionInfo") then
+        for slot = 1, MAX_ACTION_SLOT do
+            if ItemActionMatches(slot, ids, names, icons) then
+                tex = tex or A_GetActionTexture(slot)
+                key = ns.ActionSlotHotkey(slot)
+                if key then break end
+            end
+        end
+    end
+
+    buttonCache[itemIDs] = { tex = tex, key = key, retryAt = GetTime() + 5 }
+    return tex, key
+end
+
+---------------------------------------------------------------------------
+-- Temporary weapon enchant on the main hand (oils, stones, Spellstone).
+-- Returns { has, msLeft, id, tooltipName } or nil when the game won't say.
+-- tooltipName is only read when there is an enchant but no enchant ID: the
+-- weapon tooltip's line starting with "Spellstone", or "" when there's none.
+---------------------------------------------------------------------------
+local function EnchantFromTooltip()
+    if not (C_TooltipInfo and C_TooltipInfo.GetInventoryItem) then return nil end
+    local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", 16)
+    if not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return nil end
+    for _, line in ipairs(data.lines) do
+        local txt = line.leftText
+        if ns.IsSecret(txt) then return nil end
+        if type(txt) == "string" and txt:find("^Spellstone") then return txt end
+    end
+    return ""
+end
+
+function ns.MainHandEnchant()
+    local has, ms, charges, id
+    local done = false
+    if C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo then
+        local r = { pcall(C_PaperDollInfo.GetTemporaryEnchantmentInfo) }
+        if r[1] then
+            local t = r[2]
+            if type(t) == "table" and not ns.IsSecret(t) then
+                has, ms, charges, id = t.hasMainHandEnchant, t.mainHandExpiration,
+                    t.mainHandCharges, t.mainHandEnchantID
+            else
+                has, ms, charges, id = r[2], r[3], r[4], r[5]
+            end
+            done = true
+        end
+    end
+    if not done and GetWeaponEnchantInfo then
+        local r = { pcall(GetWeaponEnchantInfo) }
+        if r[1] then
+            has, ms, charges, id = r[2], r[3], r[4], r[5]
+            done = true
+        end
+    end
+    if not done then return nil end
+    if ns.IsSecret(has) or ns.IsSecret(ms) or ns.IsSecret(id) then return nil end
+    local info = { has = has and true or false, msLeft = ms, id = id }
+    if info.has and type(id) ~= "number" then info.tooltipName = EnchantFromTooltip() end
+    return info
+end
+
 -- /rmf debug: print what the addon sees for these spells.
 function ns.DebugSpellButtons(label, spellIDs)
     local P = ns.Print
@@ -1035,7 +1195,7 @@ local function Help()
     Print("  minimap on|off - show or hide the minimap button")
     Print("  reset          - reset position and size")
     Print("  list           - list alerts and their settings")
-    Print("  why            - show why the Demonic Sacrifice reminder is or isn't up")
+    Print("  why [alert]    - show why Demonic Sacrifice / Spellstone is or isn't up")
     for _, alert in ipairs(ns.alerts) do
         if alert.help then Print("  " .. alert.help) end
     end
