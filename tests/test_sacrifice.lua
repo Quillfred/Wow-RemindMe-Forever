@@ -107,6 +107,34 @@ check("buff missing and Master Demonologist -> step a first",
     str(plan("imp", "succubus", {}, "succubus")) == "summon imp (keep)")
 
 ---------------------------------------------------------------------------
+-- 0 Soul Shards: don't start the sacrifice if you couldn't summon your pet back
+---------------------------------------------------------------------------
+-- canSummon: known and affordable (Imp free, the rest need a shard); knowsSummon: known.
+local function noShards(k) return k == "imp" end
+local function plan0(keepUp, keepOut, buffs, pet, knows)
+    return ns.SacrificePlan({ keepUp = keepUp, keepOut = keepOut, buffs = buffs, pet = pet,
+        master = true, canSummon = noShards, knowsSummon = knows or all })
+end
+for _, pet in ipairs(PETS) do
+    local p, why, back = plan0("imp", "succubus", {}, pet or nil)
+    check(("0 shards, keep imp, keep out succubus, %s out -> nothing (noShard)"):format(petName(pet)),
+        p == nil and why == "noShard" and back == "succubus", str(p) .. " " .. tostring(why))
+end
+local p0 = plan0("imp", "none", {}, "voidwalker")
+check("0 shards, keep out 'none': summon Imp still shows", str(p0) == "summon imp (keep)", str(p0))
+p0 = plan0("imp", "succubus", {}, "voidwalker", function(k) return k ~= "succubus" end)
+check("0 shards, Succubus not learned yet: summon Imp still shows", str(p0) == "summon imp (keep)", str(p0))
+p0 = plan0("succubus", "imp", {}, "imp")
+check("0 shards, keep Touch of Fire, Succubus can't be summoned -> nothing",
+    p0 == nil, str(p0))
+p0 = plan0("succubus", "imp", {}, "succubus")
+check("0 shards, Succubus out, keep out Imp (free): sacrifice Succubus", str(p0) == "sacrifice succubus (keep)", str(p0))
+p0 = plan0("any", "succubus", {}, "imp")
+check("0 shards, keep any, Imp out, keep out succubus -> nothing", p0 == nil, str(p0))
+p0 = ns.SacrificePlan({ keepUp = "imp", keepOut = "succubus", buffs = {}, pet = "imp", master = true, canSummon = all })
+check("with shards: sacrifice Imp as before", str(p0) == "sacrifice imp (keep)", str(p0))
+
+---------------------------------------------------------------------------
 -- Buffs hidden (in combat etc.): nothing
 ---------------------------------------------------------------------------
 check("buffs unknown -> nothing", plan("imp", "succubus", nil, "imp") == nil)

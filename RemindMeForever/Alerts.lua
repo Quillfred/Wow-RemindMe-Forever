@@ -479,6 +479,11 @@ local function SummonPet(kind)
 end
 
 -- Known, and affordable: every demon but the Imp costs a Soul Shard.
+local function KnowsSummon(kind)
+    local pet = SummonPet(kind)
+    return pet ~= nil and PetKnown(pet)
+end
+
 local function CanSummon(kind)
     local pet = SummonPet(kind)
     if pet == nil or not PetKnown(pet) then return false end
@@ -573,7 +578,7 @@ local function CurrentPlan(s)
     local pet = HasLivePet() and PetKind() or nil
     return ns.SacrificePlan({
         keepUp = s.keepUp, keepOut = s.keepOut, buffs = buffs, pet = pet,
-        master = KnowsMasterDemonologist(), canSummon = CanSummon,
+        master = KnowsMasterDemonologist(), canSummon = CanSummon, knowsSummon = KnowsSummon,
     })
 end
 
@@ -644,8 +649,13 @@ end
 table.insert(keepOutChoices, { value = "none", label = "Don't check" })
 
 local function DescribeSacrifice(s)
-    local plan, why = CurrentPlan(s)
+    local plan, why, back = CurrentPlan(s)
     if plan then return ns.SacrificePlanText(plan, PlanDemonName(plan)) end
+    if why == "noShard" then
+        local pet = back and SummonPet(back)
+        why = "waiting for a Soul Shard, so you can summon your "
+            .. ((pet and pet.label) or ns.DEMON_NAMES[back] or "pet") .. " back afterwards"
+    end
     local keep = ns.SACRIFICE_BUFFS[s.keepUp]
     return "keeping " .. (keep and keep.name or "any sacrifice buff") .. " up"
         .. (why and (" (nothing to do: " .. why .. ")") or " (nothing to do)")
